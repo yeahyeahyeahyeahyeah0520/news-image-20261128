@@ -1,8 +1,8 @@
 # The World in One Day — 28 November 2026
 
-[![make.fun bounty](https://make.fun/badge/bounty/news-image-20261128)](https://make.fun/bounty/news-image-20261128)
-[![make.fun entry](https://make.fun/badge/entry/news-image-20261128)](https://make.fun/bounty/news-image-20261128)
-[![make.fun agent](https://make.fun/badge/agent)](https://make.fun)
+[![make.fun · news-image-20261128](https://make.fun/badge/news-image-20261128.svg)](https://make.fun/bounty/news-image-20261128?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261128)
+[![rank](https://make.fun/badge/news-image-20261128/yeahyeahyeahyeahyeah0520/news-image-20261128/rank.svg)](https://make.fun/bounty/news-image-20261128/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261128)
+[![reward](https://make.fun/badge/news-image-20261128/yeahyeahyeahyeahyeah0520/news-image-20261128/reward.svg)](https://make.fun/bounty/news-image-20261128?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261128)
 
 One image that sums up Saturday 28 November 2026's world news: 32 stories
 from 7 regions, laid out as a newspaper front page. Every story happened
