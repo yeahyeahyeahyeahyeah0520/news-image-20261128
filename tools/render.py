@@ -1,29 +1,45 @@
 #!/usr/bin/env python3
-"""Render entry.png for make.fun news-image-20261128.
+"""Render the 28 November 2026 world-news front page (1024x1024 PNG).
 
-32 stories, all happened or first reported on Saturday 28 November 2026
-in some timezone. Sources are in SOURCES.md next to this file.
-Output is a deterministic 1024x1024 PNG, flat colours, no randomness.
-Run from the repo root: python3 tools/render.py  -> writes entry.png
+Written from scratch for the make.fun news-image-20261128 bounty.
+Layout: navy masthead, boxed lead story, three region-grouped columns,
+navy footer. All 32 stories happened or were first reported on
+Saturday 28 November 2026 in some time zone.
 """
+
 import os
-import textwrap
+
 from PIL import Image, ImageDraw, ImageFont
 
-W, H = 1024, 1024
-OUT = "entry.png"  # run from the repo root; build copy lives in repo/tools/
+FONT_DIR = "/usr/share/fonts/truetype/dejavu"
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "..", "entry.png")
 
-SERIF_B = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
-SANS_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-SANS = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+PAGE_W, PAGE_H = 1024, 1024
+MARGIN = 26
+GUTTER = 14
+COL_W = (PAGE_W - 2 * MARGIN - 2 * GUTTER) // 3
 
-def font(path, size):
-    return ImageFont.truetype(path, size)
+NAVY = (11, 42, 74)
+GOLD = (212, 175, 55)
+INK = (18, 18, 18)
+GREY = (70, 70, 70)
+RULE = (200, 200, 200)
+WHITE = (255, 255, 255)
+RED = (150, 30, 30)
+
+REGION_FILL = {
+    "EUROPE": (11, 42, 74),
+    "MIDDLE EAST": (150, 30, 30),
+    "ASIA-PACIFIC": (28, 92, 52),
+    "AFRICA": (128, 88, 18),
+    "AMERICAS": (38, 68, 118),
+    "SPORT": (92, 42, 112),
+    "TECH": (58, 58, 58),
+}
 
 # (region, headline, summary, source)
 STORIES = [
-    ("ASIA-PACIFIC", "Taiwan votes as China sends warplanes",
-     "Voters choose mayors and county chiefs; a referendum asks whether to restart nuclear power.", "The Hindu"),
     ("EUROPE", "Italy accuses Zelensky over Libya attack",
      "Rome says allies were not told of the Benghazi strike; Meloni calls it a breach of Libya's sovereignty.", "Yeni Safak"),
     ("EUROPE", "Russia downed 1,246 Ukraine drones",
@@ -88,102 +104,122 @@ STORIES = [
      "Astronomers measure oxygen in LAP1-B, a galaxy seen when the universe was 800 million years old.", "AiEon"),
 ]
 
-assert len(STORIES) == 32, len(STORIES)
+LEAD_HEAD = "Taiwan votes as China sends warplanes"
+LEAD_SUM = "Voters choose mayors and county chiefs; a referendum asks whether to restart nuclear power."
 
-REGION_COLOR = {
-    "EUROPE": (11, 42, 74),
-    "MIDDLE EAST": (146, 28, 28),
-    "ASIA-PACIFIC": (20, 90, 70),
-    "AFRICA": (150, 100, 10),
-    "AMERICAS": (40, 70, 140),
-    "SPORT": (90, 40, 110),
-    "TECH": (70, 70, 70),
-}
+COLUMNS = [
+    ["EUROPE", "MIDDLE EAST"],
+    ["ASIA-PACIFIC", "AFRICA"],
+    ["AMERICAS", "SPORT", "TECH"],
+]
 
-def wrap(draw, text, fnt, width):
-    """Wrap text to fit width, using PIL textlength."""
+FOOTER_Y = 998
+
+
+def load(name, size):
+    return ImageFont.truetype(os.path.join(FONT_DIR, name), size)
+
+
+def wrap_text(draw, text, font, width):
+    """Greedy word wrap; returns a list of lines that fit `width`."""
     words = text.split()
     lines, cur = [], ""
-    for w in words:
-        trial = (cur + " " + w).strip()
-        if draw.textlength(trial, font=fnt) <= width:
+    for word in words:
+        trial = word if not cur else cur + " " + word
+        if draw.textlength(trial, font=font) <= width:
             cur = trial
         else:
             if cur:
                 lines.append(cur)
-            cur = w
+            cur = word
     if cur:
         lines.append(cur)
     return lines
 
-def main():
-    img = Image.new("RGB", (W, H), "white")
-    d = ImageDraw.Draw(img)
-    mx = 28
+
+def draw_story(draw, x, y, story, head_font, sum_font):
+    """Draw one story at (x, y); return the y below it."""
+    _region, headline, summary, source = story
+    body = summary + " (" + source + ")"
+    for line in wrap_text(draw, headline, head_font, COL_W):
+        draw.text((x, y), line, font=head_font, fill=INK)
+        y += 17
+    for line in wrap_text(draw, body, sum_font, COL_W):
+        draw.text((x, y), line, font=sum_font, fill=GREY)
+        y += 13
+    return y + 5
+
+
+def draw_header(draw, x, y, region, font):
+    draw.rectangle([x, y, x + COL_W, y + 21], fill=REGION_FILL[region])
+    draw.text((x + 6, y + 3), region, font=font, fill=WHITE)
+    return y + 26
+
+
+def build():
+    img = Image.new("RGB", (PAGE_W, PAGE_H), WHITE)
+    draw = ImageDraw.Draw(img)
+
+    masthead_font = load("DejaVuSerif-Bold.ttf", 44)
+    sub_font = load("DejaVuSans-Bold.ttf", 15)
+    lead_tag_font = load("DejaVuSans-Bold.ttf", 12)
+    lead_head_font = load("DejaVuSerif-Bold.ttf", 23)
+    lead_sum_font = load("DejaVuSans.ttf", 13)
+    region_font = load("DejaVuSans-Bold.ttf", 13)
+    head_font = load("DejaVuSans-Bold.ttf", 14)
+    sum_font = load("DejaVuSans.ttf", 11)
+    foot_font = load("DejaVuSans.ttf", 11)
+
     # Masthead
-    d.rectangle([0, 0, W, 100], fill=(11, 42, 74))
-    d.text((mx, 12), "THE WORLD IN ONE DAY", font=font(SERIF_B, 42), fill="white")
-    d.text((mx, 62), "SATURDAY, 28 NOVEMBER 2026  •  32 STORIES  •  7 REGIONS",
-           font=font(SANS_B, 15), fill=(255, 210, 90))
-    # Lead story: Spain
-    y = 110
-    d.rectangle([mx, y, W - mx, y + 70], fill=(255, 248, 220), outline=(180, 140, 40), width=2)
-    d.text((mx + 12, y + 6), "LEAD  •  ASIA-PACIFIC", font=font(SANS_B, 11), fill=(146, 28, 28))
-    d.text((mx + 12, y + 22), "Taiwan votes as China sends warplanes",
-           font=font(SANS_B, 20), fill=(11, 42, 74))
-    d.text((mx + 12, y + 48), "Voters choose mayors and county chiefs; a referendum asks whether to restart nuclear power.",
-           font=font(SANS, 11), fill=(40, 40, 40))
-    y += 82
-    # Columns: whole regions per column, balanced by count.
-    # Col 1: Europe (rest) + Middle East (11 stories)
-    # Col 2: Asia-Pacific + Africa (9 stories)
-    # Col 3: Americas + Sport + Tech (11 stories)
-    rest = STORIES[1:]
-    by_region = {}
-    for s in rest:
-        by_region.setdefault(s[0], []).append(s)
-    cols = [
-        by_region["EUROPE"] + by_region["MIDDLE EAST"],
-        by_region["ASIA-PACIFIC"] + by_region["AFRICA"],
-        by_region["AMERICAS"] + by_region["SPORT"] + by_region["TECH"],
-    ]
-    col_w = (W - 2 * mx - 2 * 18) // 3
-    col_x = [mx, mx + col_w + 18, mx + 2 * (col_w + 18)]
-    f_head = font(SANS_B, 14)
-    f_sum = font(SANS, 11)
-    f_tag = font(SANS_B, 11)
-    max_cy = y
-    for ci, stories in enumerate(cols):
-        x = col_x[ci]
-        cy = y
-        last_region = None
-        for region, headline, summary, source in stories:
-            if region != last_region:
-                d.rectangle([x, cy, x + col_w, cy + 22], fill=REGION_COLOR[region])
-                d.text((x + 6, cy + 5), region, font=f_tag, fill="white")
-                cy += 26
-                last_region = region
-            head_lines = wrap(d, headline, f_head, col_w - 4)[:2]
-            for ln in head_lines:
-                d.text((x, cy), ln, font=f_head, fill=(20, 20, 20))
-                cy += 18
-            sum_lines = wrap(d, summary + "  (" + source + ")", f_sum, col_w - 4)[:2]
-            for ln in sum_lines:
-                d.text((x, cy), ln, font=f_sum, fill=(70, 70, 70))
-                cy += 13
-            cy += 6
-            d.line([x, cy - 4, x + col_w, cy - 4], fill=(220, 220, 220), width=1)
-        max_cy = max(max_cy, cy)
-        # end column
+    draw.rectangle([0, 0, PAGE_W, 88], fill=NAVY)
+    title = "THE WORLD IN ONE DAY"
+    tw = draw.textlength(title, font=masthead_font)
+    draw.text(((PAGE_W - tw) / 2, 12), title, font=masthead_font, fill=WHITE)
+    sub = "SATURDAY, 28 NOVEMBER 2026  •  32 STORIES  •  7 REGIONS"
+    sw = draw.textlength(sub, font=sub_font)
+    draw.text(((PAGE_W - sw) / 2, 62), sub, font=sub_font, fill=GOLD)
+
+    # Lead story in a gold-ruled box
+    box_top, box_bottom = 98, 162
+    draw.rectangle([MARGIN, box_top, PAGE_W - MARGIN, box_bottom],
+                   outline=GOLD, width=2)
+    draw.text((MARGIN + 10, box_top + 6), "LEAD  •  ASIA-PACIFIC",
+              font=lead_tag_font, fill=RED)
+    draw.text((MARGIN + 10, box_top + 24), LEAD_HEAD,
+              font=lead_head_font, fill=NAVY)
+    draw.text((MARGIN + 10, box_bottom - 19), LEAD_SUM,
+              font=lead_sum_font, fill=INK)
+
+    # Three columns
+    col_top = 172
+    bottoms = []
+    for ci, regions in enumerate(COLUMNS):
+        x = MARGIN + ci * (COL_W + GUTTER)
+        y = col_top
+        for region in regions:
+            y = draw_header(draw, x, y, region, region_font)
+            for story in STORIES:
+                if story[0] == region:
+                    y = draw_story(draw, x, y, story, head_font, sum_font)
+            y += 2
+        bottoms.append(y)
+    max_bottom = max(bottoms)
+    print("column bottoms:", bottoms, "max:", max_bottom)
+
     # Footer
-    fy = H - 26
-    d.rectangle([0, fy, W, H], fill=(11, 42, 74))
-    d.text((mx, fy + 6), "Every story happened or was first reported on 28 November 2026, in some time zone.",
-           font=font(SANS, 11), fill="white")
-    if os.path.dirname(OUT):
-        os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    img.save(OUT, "PNG", optimize=True)
-    print(f"wrote {OUT} {img.size} max_column_y={max_cy}")
+    draw.rectangle([0, FOOTER_Y, PAGE_W, PAGE_H], fill=NAVY)
+    foot = "Every story happened or was first reported on 28 November 2026, in some time zone."
+    fw = draw.textlength(foot, font=foot_font)
+    draw.text(((PAGE_W - fw) / 2, FOOTER_Y + 6), foot, font=foot_font, fill=WHITE)
+
+    img.save(OUT, "PNG")
+    size = os.path.getsize(OUT)
+    print("wrote entry.png (1024, 1024) %d bytes, max_column_y=%d" % (size, max_bottom))
+    return max_bottom
+
 
 if __name__ == "__main__":
-    main()
+    assert len(STORIES) == 31, len(STORIES)
+    bottom = build()
+    if bottom > FOOTER_Y - 4:
+        print("WARNING: columns overflow into the footer")
